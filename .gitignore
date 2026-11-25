@@ -20,3 +20,9 @@ __pycache__/
 # Logs and temp
 *.log
 nohup.out
+
+# Curated, publication-facing Spatial SAE summaries and figures
+!spatial_sae_study/results/
+!spatial_sae_study/results/*.csv
+!spatial_sae_study/figures/downstream_3seed/
+!spatial_sae_study/figures/downstream_3seed/*.png

@@ -1,109 +1,121 @@
-# Spatial SAE study code
+# Spatial SAE study
 
-This directory collects the code used by the current Spatial SAE results
-write-up.  It is organized by scientific role rather than by the chronological
-order in which experiments were written.
+Code and final three-seed results for grouped Matryoshka sparse autoencoders
+trained on frozen DINOv2 patch representations. The Spatial SAE adds a local
+contrastive objective to the reconstruction and Matryoshka losses; the matched
+baseline uses the same architecture and training pipeline with zero spatial
+loss weight.
+
+The main models use a 16,384-feature dictionary on a 16×16 patch grid. The
+first Matryoshka group (`G0`, 3,276 features) is trained as the reconstruction
+prefix; `G1` contains the remaining features.
+
+## Final downstream results
+
+All comparisons pair Spatial and baseline checkpoints within each of three
+training seeds and cover DINOv2 blocks 0, 2, 4, 6, 8, 10, and 11. Error bars
+are the standard deviation of the three paired seed differences.
+
+### ADE20K segmentation
+
+At block 0, Spatial SAE improves:
+
+- same-vs-different object patch separation from **0.184 to 0.284**
+  (**+0.100 absolute; +55% relative**), and
+- same-object neighbor precision@5 from **0.742 to 0.802**
+  (**+0.061 absolute; +8% relative**).
+
+Full-code and G0 curves are nearly identical, while G1 alone has substantially
+lower absolute performance and no stable Spatial advantage. The segmentation
+gain is therefore localized almost entirely to G0 and is strongest in early
+layers.
+
+### Transformation invariance
+
+At block 0, G0 improves:
+
+- zoom-out invariance from **0.163 to 0.202**
+  (**+0.039 absolute; +24% relative**), and
+- zoom-in invariance from **0.100 to 0.139**
+  (**+0.039 absolute; +39% relative**).
+
+The effect is again strongest in early layers and G0. It does not generalize to
+rotation or horizontal flipping, for which the Spatial SAE is equal or worse.
+
+Final figures:
+
+| Task | Absolute Spatial − Baseline | Relative improvement |
+|---|---|---|
+| Segmentation | [`segmentation_absolute.png`](figures/downstream_3seed/segmentation_absolute.png) | [`segmentation_relative_percent.png`](figures/downstream_3seed/segmentation_relative_percent.png) |
+| Zoom invariance | [`transformation_absolute.png`](figures/downstream_3seed/transformation_absolute.png) | [`transformation_relative_percent.png`](figures/downstream_3seed/transformation_relative_percent.png) |
+
+The exact paired-seed values and p-values are committed under `results/`.
+Relative percentages are calculated as `(Spatial − Baseline) / |Baseline|`.
+No multiple-comparison correction is applied; the three-seed uncertainty and
+complete blockwise curves should accompany individual p-values.
 
 ## Directory map
 
 ### `training/`
 
-- `new_spatial_train.py`: main DINOv2 Matryoshka SAE training entry point.  The
-  reconstruction-only baseline uses the same training path with spatial loss
-  weight set to zero.
+- `new_spatial_train.py`: main DINOv2 Matryoshka SAE training entry point.
 - `train_multiscale_spatial_independent_subsae.py`: multiscale/independent-group
-  training variant.
-- `temporal_sequence_top_k.py`: grouped TopK SAE trainer used by the main run.
+  variant.
+- `temporal_sequence_top_k.py`: grouped TopK SAE implementation.
 
 ### `downstream_tasks/`
 
-- `segment_alignment.py`: within-image object-instance alignment and precision
-  among the five nearest patches.
-- `spatial_downstream.py`: few-label propagation and PCA-matched control.
-- `spatial_downstream_groups.py`: full-code, G0-only, and G1-only propagation.
-- `backbone_eval.py`: shared downstream evaluation utilities.
-- `two_view_correspondence.py`: cross-view patch localization.
-- `code_smoothness_same_vs_across.py`: direct code-smoothness analysis using
-  cosine, nonzero-aware cosine, Fourier, Haar-wavelet, multiscale, Lipschitz,
-  and activation-density controls.  It compares true image grids with matched
-  across-image mosaics and performs image-paired Spatial-minus-Baseline tests.
+- `segmentation_groups_eval.py`: final Full/G0/G1 ADE20K segment-alignment,
+  precision@5, and label-propagation evaluation for paired Spatial/baseline
+  checkpoints.
+- `aggregate_segmentation_groups.py`: paired three-seed aggregation of the 21
+  block/seed evaluation cells.
+- `transformation_invariance.py`: Full/G0/G1 rotation, flip, crop, zoom-in, and
+  zoom-out invariance evaluation.
+- `segment_alignment.py`: ADE20K instance-mask construction and alignment
+  metrics used by `segmentation_groups_eval.py`.
+- `two_view_correspondence.py`: cross-view patch-localization analysis.
+- `code_smoothness_same_vs_across.py`, `code_smoothness_batch_random.py`, and
+  `code_contrastive_direct_eval.py`: direct spatial-code controls.
 
 ### `mechanistic_analysis/`
 
-- `dino_smoothness.py`: channel-level spatial autocorrelation.
-- `shortcut_analysis.py` and `block_shortcut_sweep.py`: channel energy,
-  PCA participation, and smooth-channel allocation to G0.
-- `block0_shortcut_image_bootstrap.py`: image-bootstrap uncertainty analysis.
-- `pca_curve.py`: G0 code variance/PCA curves and shuffled controls.
-- `fvu_compare.py`: reconstruction quality (FVU).
-- `whiten_calib.py`, `whiten_diag.py`: channel-whitening calibration and checks.
-- `*_multiblock.py`: matched analyses for blocks 0/2/4/6/8/10/11.
-- `fourmodel_group_smoothness.py`: decoded G0/G1 smoothness comparisons.
+Channel energy, low-rank participation, G0 routing, reconstruction quality,
+PCA structure, and channel-whitening analyses. The multiblock scripts cover the
+same seven DINOv2 blocks as the final downstream evaluation.
 
 ### `synthetic/`
 
-- `synth_spatial_gen.py`: controlled smooth/rough factor generator.
-- `train_synth_spatial.py`: paired synthetic SAE training.
-- `analyze_synth_recovery.py`, `aggregate_synth_recovery.py`: factor recovery
-  and G0 routing/separation.
-- `toy_shortcut_calib.py`, `toy_shortcut_check.py`: energy-shortcut injection
-  and controls.
+Controlled smooth/rough factor generators, paired SAE training, recovery and
+routing analyses, plus energy/low-rank shortcut interventions.
 
-### `figures/`
+### `figures/` and `results/`
 
-Figure-generation scripts.  Generated figures and result CSVs are intentionally
-not committed here; they should be regenerated from the analysis outputs.
+- `figures/downstream_3seed/`: final absolute and relative downstream figures.
+- `figures/plot_groupwise_downstream_3seed.py`: regenerates all four figures
+  directly from the committed summaries.
+- `results/`: three-seed summaries used by the plotting script.
+- Other figure folders contain still-relevant smoothness and direct-objective
+  controls; obsolete groupwise plotting code and the historical archive zip
+  were removed.
 
-### `slurm/`
+### `slurm/` and `utils/`
 
-SLURM launchers used for the multiblock analyses.  The launchers preserve the
-original cluster paths for provenance.  Set `REPO`, `STORE`, `RES`, and `PY` to
-local equivalents before running elsewhere.
+SLURM launchers and shared checkpoint-specific preprocessing/reproducibility
+helpers. Cluster paths in historical launchers are retained for provenance and
+must be adapted on another system.
 
-### `utils/`
+## Environment
 
-Checkpoint-specific preprocessing and reproducibility helpers shared across
-experiments.
-
-## Current multiblock evaluation
-
-The direct smoothness evaluation is launched with:
-
-```bash
-sbatch slurm/run_code_smoothness_multiblock.sbatch
-```
-
-It covers blocks 0, 2, 4, 6, 8, 10, and 11; Spatial and reconstruction-only
-baseline SAEs; and Full, G0, and G1 codes.  Its three principal outputs per
-block are:
-
-- `smoothness_same_vs_across_raw.csv`: image-level same-image, across-image,
-  and effect values;
-- `smoothness_same_vs_across_summary.csv`: image-bootstrap summaries;
-- `smoothness_spatial_vs_baseline_paired.csv`: Spatial-minus-Baseline paired
-  comparisons for all three quantities.
-
-## Environment and data
-
-The scripts were run with the `torch2` environment used by the original
-project.  Principal dependencies are PyTorch, torchvision, NumPy, pandas,
-SciPy, scikit-learn, Pillow, Hugging Face `datasets`, and timm/DINOv2 model
-dependencies.  Checkpoints and datasets are not committed to this repository.
-
-Most scripts import helpers from the original `T-SAE-Spatial/scripts` and
-`temporal-saes/dictionary_learning` directories.  On a new machine, place
-those directories on `PYTHONPATH` or update the path block at the top of the
-script.  Hard-coded cluster paths are retained to make the provenance of the
-reported runs explicit; they should be converted into command-line arguments
-in a later portability pass.
+Principal dependencies are PyTorch, torchvision, NumPy, pandas, SciPy,
+scikit-learn, Pillow, Hugging Face `datasets`, and DINOv2 dependencies.
+Checkpoints and datasets are not committed.
 
 ## Statistical conventions
 
-- Comparisons between Spatial and baseline checkpoints are paired whenever
-  they use matched images/seeds.
-- Image-level tests establish reliability across images, not across training
-  seeds; single-checkpoint multiblock results must be labelled accordingly.
-- Same-image and across-image values are retained alongside their contrast.
-- For smoothness effects, positive values consistently mean greater
-  within-image smoothness; the Lipschitz contrast is sign-reversed because
-  lower local variation means smoother codes.
+- Spatial and baseline checkpoints are paired by training seed and evaluated on
+  identical images and patch-label draws.
+- Seed-level tests (`n=3`) measure reproducibility across training runs.
+- Item-level paired tests, when present in raw outputs, measure reliability for
+  one checkpoint pair and are not substituted for seed uncertainty.
+- Positive plotted values always mean Spatial minus baseline.
