@@ -65,14 +65,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num_workers", type=int, default=4)
 
     # SAE/trainer settings.
-    parser.add_argument("--steps", type=int, default=10000)
-    parser.add_argument("--dict_size", type=int, default=65536)
+    # Formal checkpoint-suite defaults, audited against all 42 run_args files.
+    parser.add_argument("--steps", type=int, default=50000)
+    parser.add_argument("--dict_size", type=int, default=16384)
     parser.add_argument("--k", type=int, default=32)
-    parser.add_argument("--group_fractions", type=float, nargs="+", default=[0.25, 0.25, 0.25, 0.25])
+    parser.add_argument("--group_fractions", type=float, nargs="+", default=[0.2, 0.8])
     parser.add_argument("--group_weights", type=float, nargs="+", default=None)
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--auxk_alpha", type=float, default=1 / 32)
-    parser.add_argument("--temp_alpha", type=float, default=0.1)
+    parser.add_argument("--temp_alpha", type=float, default=100.0,
+                        help="Formal-run multiplier on the spatial contrastive loss.")
+    parser.add_argument("--contrastive_weight", type=float, default=1.0,
+                        help="1 for Spatial SAE; 0 for the architecture-matched baseline.")
     parser.add_argument("--warmup_steps", type=int, default=1000)
     parser.add_argument("--decay_start", type=int, default=None)
     parser.add_argument("--threshold_beta", type=float, default=0.999)
@@ -84,16 +88,20 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--lm_name", type=str, default="dinov2_vitb14")
     parser.add_argument("--wandb_name", type=str, default="SpatialTemporalMatryoshkaBatchTopKSAE")
     parser.add_argument("--submodule_name", type=str, default="x_norm_patchtokens")
-    parser.add_argument("--dino_block", type=int, default=None,
-                        help="If set, hook this intermediate DINOv2 block (1-indexed) instead of final output.")
+    parser.add_argument("--dino_block", type=int, default=0,
+                        choices=[0, 2, 4, 6, 8, 10, 11],
+                        help="Zero-indexed DINOv2 block in the formal checkpoint suite.")
     parser.add_argument("--no_contrastive", action="store_true",
                         help="Disable NT-Xent contrastive loss (trains a standard SAE, not spatial SAE).")
 
     # Experiment flags.
     parser.add_argument("--neighbor_recon", action="store_true",
-                        help="Add neighbor patch reconstruction loss (Experiment 1)")
-    parser.add_argument("--normalize_contrastive", action="store_true",
-                        help="L2-normalize + temperature-scale contrastive logits (Experiment 2)")
+                        help="Add neighbor reconstruction (disabled in the formal runs).")
+    parser.set_defaults(normalize_contrastive=True)
+    parser.add_argument("--normalize_contrastive", dest="normalize_contrastive", action="store_true",
+                        help="L2-normalize G0 codes before contrastive logits (formal default).")
+    parser.add_argument("--no_normalize_contrastive", dest="normalize_contrastive", action="store_false",
+                        help="Use raw G0 dot products instead.")
     parser.add_argument("--init_from_ckpt", type=str, default=None,
                         help="Path to ae state_dict to warm-start from (e.g. v4 ae_final.pt)")
 
@@ -170,6 +178,7 @@ def main() -> None:
         submodule_name=args.submodule_name,
         neighbor_recon=args.neighbor_recon,
         normalize_contrastive=args.normalize_contrastive,
+        contrastive_weight=args.contrastive_weight,
     )
 
     if args.init_from_ckpt is not None:

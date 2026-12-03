@@ -153,6 +153,7 @@ class TemporalMatryoshkaBatchTopKTrainer(SAETrainer):
         submodule_name: Optional[str] = None,
         neighbor_recon: bool = False,
         normalize_contrastive: bool = False,
+        contrastive_weight: float = 1.0,
     ):
         super().__init__(seed)
         assert layer is not None and lm_name is not None
@@ -168,6 +169,7 @@ class TemporalMatryoshkaBatchTopKTrainer(SAETrainer):
         self.contrastive = contrastive
         self.neighbor_recon = neighbor_recon
         self.normalize_contrastive = normalize_contrastive
+        self.contrastive_weight = contrastive_weight
         self.threshold_beta = threshold_beta
         self.threshold_start_step = threshold_start_step
 
@@ -371,7 +373,12 @@ class TemporalMatryoshkaBatchTopKTrainer(SAETrainer):
         self.num_tokens_since_fired[did_fire] = 0
 
         auxk_loss = self.get_auxiliary_loss((x - x_reconstruct).detach(), post_relu_acts_BF)
-        loss = mean_l2_loss + self.auxk_alpha * auxk_loss + self.temp_alpha * temp_loss + neighbor_l2_loss
+        loss = (
+            mean_l2_loss
+            + self.auxk_alpha * auxk_loss
+            + self.contrastive_weight * self.temp_alpha * temp_loss
+            + neighbor_l2_loss
+        )
 
 
         if not logging:
@@ -440,6 +447,10 @@ class TemporalMatryoshkaBatchTopKTrainer(SAETrainer):
             "group_fractions": self.group_fractions,
             "group_weights": self.group_weights,
             "group_sizes": self.group_sizes,
+            "temp_alpha": self.temp_alpha,
+            "contrastive_weight": self.contrastive_weight,
+            "normalize_contrastive": self.normalize_contrastive,
+            "neighbor_recon": self.neighbor_recon,
             "k": self.ae.k.item(),
             "temporal": self.temporal,
             "device": self.device,

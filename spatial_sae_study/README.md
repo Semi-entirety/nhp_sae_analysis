@@ -10,6 +10,51 @@ The main models use a 16,384-feature dictionary on a 16×16 patch grid. The
 first Matryoshka group (`G0`, 3,276 features) is trained as the reconstruction
 prefix; `G1` contains the remaining features.
 
+## Formal training configuration
+
+The defaults in `training/new_spatial_train.py` reproduce the final checkpoint
+suite. They were audited against all 42 stored `run_args.json` files (seven
+blocks, two arms, and three seeds).
+
+| Hyperparameter | Formal value |
+|---|---:|
+| Backbone | Frozen DINOv2 ViT-B/14, post-LayerNorm patch tokens |
+| Input / patch grid | 224 x 224 / 16 x 16 |
+| Activation / dictionary size | 768 / 16,384 |
+| Matryoshka groups | 20% (`G0`) / 80% (`G1`) |
+| DINOv2 blocks | 0, 2, 4, 6, 8, 10, 11 |
+| Training seeds | 0, 1, 2 |
+| Training steps | 50,000 |
+| BatchTopK | 32 |
+| Images / pairs per image / pair batch | 8 / 64 / 512 |
+| Patch neighborhood | 8-connected |
+| Learning rate | 2e-4 (automatic value for dictionary size 16,384) |
+| Optimizer | Adam, betas=(0.9, 0.999) |
+| Warmup | 1,000 steps |
+| AuxK coefficient | 1/32 |
+| Contrastive normalization | L2-normalized `G0` codes |
+| Contrastive multiplier (`temp_alpha`) | 100 |
+| Contrastive arm weight | Spatial: 1; baseline: 0 |
+| Neighbor reconstruction | Disabled |
+| Training data | 100,000-image, 200-class ImageNet-derived parquet |
+
+The production launchers explicitly passed `--steps 50000 --temp_alpha 100`.
+The earlier public defaults of 10,000 steps, 65,536 features, four equal
+groups, and `temp_alpha=0.1` were exploratory and did not describe the final
+models.
+
+Example matched pair (repeat for all blocks and seeds):
+
+```bash
+python training/new_spatial_train.py --data_path IMAGENET_TRAIN.parquet \
+  --dino_repo_path DINOV2_REPO --dino_block 0 --seed 0 \
+  --contrastive_weight 1 --save_dir results/block0_spatial_s0
+
+python training/new_spatial_train.py --data_path IMAGENET_TRAIN.parquet \
+  --dino_repo_path DINOV2_REPO --dino_block 0 --seed 0 \
+  --contrastive_weight 0 --save_dir results/block0_baseline_s0
+```
+
 ## Final downstream results
 
 All comparisons pair Spatial and baseline checkpoints within each of three
