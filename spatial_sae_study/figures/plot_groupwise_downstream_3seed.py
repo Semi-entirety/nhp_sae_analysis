@@ -2,8 +2,9 @@
 """Plot the final three-seed, groupwise downstream results.
 
 Four figures are produced: absolute Spatial-minus-Baseline differences and
-relative improvements for ADE20K segmentation and zoom invariance. Error bars
-are the standard deviation of the three paired seed differences.
+relative improvements for ADE20K segmentation and zoom invariance. Each point
+is the mean of the three paired-seed differences; seed error bars are omitted
+to keep the blockwise Full/G0/G1 comparison visually uncluttered.
 """
 from pathlib import Path
 
@@ -37,11 +38,9 @@ def segmentation(relative=False):
             z = q[q.group == group].sort_values("block")
             if relative:
                 y = 100 * z["diff"] / z["baseline"].abs()
-                err = 100 * z["diff_sd"] / z["baseline"].abs()
             else:
-                y, err = z["diff"], z["diff_sd"]
-            ax.errorbar(z.block, y, yerr=err, marker="o", capsize=3,
-                        color=COLORS[group], label=group)
+                y = z["diff"]
+            ax.plot(z.block, y, marker="o", color=COLORS[group], label=group)
         ax.axhline(0, color="black", lw=.8)
         ax.set_title(title)
         ax.set_xlabel("DINOv2 block")
@@ -50,7 +49,7 @@ def segmentation(relative=False):
     axes[0].set_ylabel("Relative improvement (%)" if relative else
                        "Spatial − Baseline (absolute difference)")
     axes[0].legend()
-    fig.suptitle("ADE20K segmentation — mean ± SD across 3 paired seeds")
+    fig.suptitle("ADE20K segmentation — mean across 3 paired seeds")
     suffix = "relative_percent" if relative else "absolute"
     finish(fig, OUT / f"segmentation_{suffix}.png")
 
@@ -68,11 +67,9 @@ def transformation(relative=False):
             group = names[split]
             if relative:
                 y = 100 * z["spatial_minus_baseline_mean"] / z["baseline_mean"].abs()
-                err = 100 * z["diff_sd"] / z["baseline_mean"].abs()
             else:
-                y, err = z["spatial_minus_baseline_mean"], z["diff_sd"]
-            ax.errorbar(z.block, y, yerr=err, marker="o", capsize=3,
-                        color=COLORS[group], label=group)
+                y = z["spatial_minus_baseline_mean"]
+            ax.plot(z.block, y, marker="o", color=COLORS[group], label=group)
         ax.axhline(0, color="black", lw=.8)
         ax.set_title(title)
         ax.set_xlabel("DINOv2 block")
@@ -81,7 +78,7 @@ def transformation(relative=False):
     axes[0].set_ylabel("Relative improvement (%)" if relative else
                        "Spatial − Baseline (absolute cosine difference)")
     axes[0].legend()
-    fig.suptitle("Transformation invariance — mean ± SD across 3 paired seeds")
+    fig.suptitle("Transformation invariance — mean across 3 paired seeds")
     suffix = "relative_percent" if relative else "absolute"
     finish(fig, OUT / f"transformation_{suffix}.png")
 

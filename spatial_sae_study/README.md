@@ -58,8 +58,9 @@ python training/new_spatial_train.py --data_path IMAGENET_TRAIN.parquet \
 ## Final downstream results
 
 All comparisons pair Spatial and baseline checkpoints within each of three
-training seeds and cover DINOv2 blocks 0, 2, 4, 6, 8, 10, and 11. Error bars
-are the standard deviation of the three paired seed differences.
+training seeds and cover DINOv2 blocks 0, 2, 4, 6, 8, 10, and 11. Each plotted
+point is the mean of the three paired seed differences; the summary CSVs retain
+the seed standard deviations and p-values, while the figures omit error bars.
 
 ### ADE20K segmentation
 
