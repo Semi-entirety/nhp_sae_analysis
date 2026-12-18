@@ -24,9 +24,8 @@ ARM_LINES = {
 }
 
 
-def plot_combined(d, title, ylabel, filename):
+def plot_axis(ax, d, title, ylabel):
     """Put Full/G0/G1 and both SAE arms into one six-line axis."""
-    fig, ax = plt.subplots(figsize=(7.6, 5.1))
     for group in GROUPS:
         for arm in ("Spatial", "Baseline"):
             z = d[(d.group == group) & (d.arm == arm)].sort_values("block")
@@ -36,23 +35,27 @@ def plot_combined(d, title, ylabel, filename):
     ax.set_ylabel(ylabel)
     ax.set_xticks(BLOCKS)
     ax.grid(alpha=.22)
-    ax.set_title(f"{title}\nmedian across 3 seeds", fontweight="bold", pad=72)
+    ax.set_title(title, fontweight="bold")
+
+
+def plot_pair(specs, title, filename):
+    """Place two related six-line tasks side-by-side with one shared legend."""
+    fig, axes = plt.subplots(1, 2, figsize=(13.8, 5.0))
+    for ax, (d, panel_title, ylabel) in zip(axes, specs):
+        plot_axis(ax, d, panel_title, ylabel)
 
     group_handles = [Line2D([0], [0], color=GROUP_COLORS[g], lw=2.5, label=g)
                      for g in GROUPS]
     arm_handles = [Line2D([0], [0], color="#555555", lw=2,
                           label=f"{a} SAE", **ARM_LINES[a])
                    for a in ("Spatial", "Baseline")]
-    first = ax.legend(handles=group_handles, title="Code group", ncol=3,
-                      loc="lower left", bbox_to_anchor=(0.0, 1.015),
-                      frameon=False, fontsize=9, title_fontsize=9,
-                      handlelength=3.2, columnspacing=1.3)
-    ax.add_artist(first)
-    ax.legend(handles=arm_handles, title="Model", ncol=2,
-              loc="lower right", bbox_to_anchor=(1.0, 1.015),
-              frameon=False, fontsize=9, title_fontsize=9,
-              handlelength=3.2, columnspacing=1.3)
-    fig.tight_layout()
+    handles = group_handles + arm_handles
+    fig.legend(handles=handles, ncol=5, loc="upper center",
+               bbox_to_anchor=(0.5, 0.91), frameon=False,
+               fontsize=10, handlelength=3.4, columnspacing=1.8)
+    fig.suptitle(f"{title} — median across 3 seeds",
+                 fontweight="bold", fontsize=15, y=0.99)
+    fig.tight_layout(rect=(0, 0, 1, 0.82), w_pad=2.6)
     path = OUT / filename
     fig.savefig(path, dpi=240, bbox_inches="tight")
     plt.close(fig)
@@ -62,15 +65,18 @@ def plot_combined(d, title, ylabel, filename):
 def segmentation():
     files = glob.glob(str(SEG_ROOT / "b*_s*" / "segment_summary.csv"))
     d = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
-    for metric, title, ylabel, filename in [
+    specs = []
+    for metric, title, ylabel in [
         ("gap", "ADE20K segmentation alignment",
-         "Same-object minus different-object cosine", "segmentation_alignment_absolute_levels_median.png"),
+         "Same-object minus different-object cosine"),
         ("prec5", "ADE20K same-object neighbor retrieval",
-         "Precision@5", "precision_at_5_absolute_levels_median.png"),
+         "Precision@5"),
     ]:
         z = (d.groupby(["block", "arm", "group"], as_index=False)[metric]
                .median().rename(columns={metric: "value"}))
-        plot_combined(z, title, ylabel, filename)
+        specs.append((z, title, ylabel))
+    plot_pair(specs, "ADE20K segmentation tasks",
+              "segmentation_tasks_absolute_levels_median.png")
 
 
 def transformation_paths(block, seed, arm):
@@ -99,12 +105,15 @@ def transformation():
     d = pd.DataFrame(rows)
     d = (d.groupby(["block", "arm", "group", "transform"], as_index=False)
           .score.median().rename(columns={"score": "value"}))
-    for transform, title, filename in [
-        ("scale_0.5", "Zoom-out invariance (scale 0.5)", "zoom_out_absolute_levels_median.png"),
-        ("scale_2.0", "Zoom-in invariance (scale 2.0)", "zoom_in_absolute_levels_median.png"),
+    specs = []
+    for transform, title in [
+        ("scale_0.5", "Zoom-out invariance (scale 0.5)"),
+        ("scale_2.0", "Zoom-in invariance (scale 2.0)"),
     ]:
-        plot_combined(d[d["transform"] == transform], title,
-                      "Corresponding-patch cosine", filename)
+        specs.append((d[d["transform"] == transform], title,
+                      "Corresponding-patch cosine"))
+    plot_pair(specs, "Transformation invariance",
+              "transformation_tasks_absolute_levels_median.png")
 
 
 if __name__ == "__main__":

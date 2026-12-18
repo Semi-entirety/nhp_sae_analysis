@@ -90,12 +90,10 @@ rotation or horizontal flipping, for which the Spatial SAE is equal or worse.
 
 Final figures (absolute Spatial and Baseline levels; median across three seeds):
 
-| Task | Figure |
+| Task family | Figure |
 |---|---|
-| Segmentation alignment | [`segmentation_alignment_absolute_levels_median.png`](figures/downstream_3seed/final/segmentation_alignment_absolute_levels_median.png) |
-| Same-object precision@5 | [`precision_at_5_absolute_levels_median.png`](figures/downstream_3seed/final/precision_at_5_absolute_levels_median.png) |
-| Zoom-in invariance | [`zoom_in_absolute_levels_median.png`](figures/downstream_3seed/final/zoom_in_absolute_levels_median.png) |
-| Zoom-out invariance | [`zoom_out_absolute_levels_median.png`](figures/downstream_3seed/final/zoom_out_absolute_levels_median.png) |
+| Segmentation alignment + same-object precision@5 | [`segmentation_tasks_absolute_levels_median.png`](figures/downstream_3seed/final/segmentation_tasks_absolute_levels_median.png) |
+| Zoom-out + zoom-in invariance | [`transformation_tasks_absolute_levels_median.png`](figures/downstream_3seed/final/transformation_tasks_absolute_levels_median.png) |
 
 The exact paired-seed values and p-values are committed under `results/`.
 Relative percentages are calculated as `(Spatial − Baseline) / |Baseline|`.
@@ -142,7 +140,7 @@ routing analyses, plus energy/low-rank shortcut interventions.
 
 ### `figures/` and `results/`
 
-- `figures/downstream_3seed/final/`: the four final six-line downstream figures.
+- `figures/downstream_3seed/final/`: the two final paired-panel downstream figures.
 - `figures/plot_downstream_absolute_levels_median.py`: regenerates the final
   figures from the three checkpoint-level seed scores.
 - `results/`: three-seed summaries used by the plotting script.
