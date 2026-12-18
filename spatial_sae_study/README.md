@@ -100,6 +100,27 @@ Relative percentages are calculated as `(Spatial − Baseline) / |Baseline|`.
 No multiple-comparison correction is applied; the three-seed uncertainty and
 complete blockwise curves should accompany individual p-values.
 
+## No-PCA anchor-patch visualization
+
+`visualization/anchor_group_similarity_no_pca.py` reproduces the qualitative
+ADE20K analysis used in the write-up. For each image, it selects the largest
+valid ground-truth instance and uses the patch nearest its geometric center as
+an activation-independent anchor. It then directly computes anchor-to-patch
+cosine similarity from the original SAE codes (no PCA) for Full, G0, and G1.
+Spatial and Baseline panels share a fixed cosine range of `[0, 1]`.
+
+Example using the two retained examples from the 12-image pool:
+
+```bash
+python spatial_sae_study/visualization/anchor_group_similarity_no_pca.py \
+  --block 0 --n 12 --keep-rows 2 3 \
+  --checkpoint-root /path/to/T-SAE-Spatial-checkpoints \
+  --out spatial_sae_study/figures/anchor_group_similarity_no_pca/block0.png
+```
+
+Final panels for blocks 0, 2, 4, 6, 8, 10, and 11 are stored in
+`figures/anchor_group_similarity_no_pca/`.
+
 ## Directory map
 
 ### `training/`
@@ -144,6 +165,8 @@ routing analyses, plus energy/low-rank shortcut interventions.
 - `figures/plot_downstream_absolute_levels_median.py`: regenerates the final
   figures from the three checkpoint-level seed scores.
 - `results/`: three-seed summaries used by the plotting script.
+- `figures/anchor_group_similarity_no_pca/`: final two-example Full/G0/G1
+  anchor-similarity panels for all seven trained blocks.
 - Other figure folders contain still-relevant smoothness and direct-objective
   controls; obsolete groupwise plotting code and the historical archive zip
   were removed.
