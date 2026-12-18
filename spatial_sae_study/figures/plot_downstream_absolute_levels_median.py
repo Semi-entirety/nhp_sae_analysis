@@ -17,7 +17,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 BLOCKS = [0, 2, 4, 6, 8, 10, 11]
 GROUPS = ["Full", "G0", "G1"]
-GROUP_COLORS = {"Full": "#2E8B57", "G0": "#2878B5", "G1": "#E07A28"}
+GROUP_COLORS = {"Full": "#E07A28", "G0": "#2878B5", "G1": "#2E8B57"}
 ARM_LINES = {
     "Spatial": dict(linestyle="-", marker="o"),
     "Baseline": dict(linestyle="--", marker="s"),
