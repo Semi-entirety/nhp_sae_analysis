@@ -12,45 +12,21 @@ STUDY = HERE.parents[1]
 WORKSPACE = HERE.parents[4]
 SEG_ROOT = WORKSPACE / "artifacts" / "segmentation_groups"
 HISTORICAL = Path("/n/holylfs06/LABS/kempner_fellow_binxuwang/Users/binxuwang/Projects/nhp_sae_analysis/results")
-OUT = STUDY / "figures" / "downstream_3seed" / "absolute_levels_median"
+OUT = STUDY / "figures" / "downstream_3seed" / "final"
 OUT.mkdir(parents=True, exist_ok=True)
 
 BLOCKS = [0, 2, 4, 6, 8, 10, 11]
 GROUPS = ["Full", "G0", "G1"]
-STYLE = {
-    "Spatial": dict(color="#2878B5", marker="o", label="Spatial SAE"),
-    "Baseline": dict(color="#D95319", marker="s", label="Baseline SAE"),
-}
-GROUP_COLORS = {"Full": "#30343B", "G0": "#2878B5", "G1": "#E07A28"}
+GROUP_COLORS = {"Full": "#2E8B57", "G0": "#2878B5", "G1": "#E07A28"}
 ARM_LINES = {
     "Spatial": dict(linestyle="-", marker="o"),
     "Baseline": dict(linestyle="--", marker="s"),
 }
 
 
-def plot_panels(d, title, ylabel, filename):
-    fig, axes = plt.subplots(1, 3, figsize=(12.2, 3.7), sharey=True)
-    for ax, group in zip(axes, GROUPS):
-        for arm in ("Spatial", "Baseline"):
-            z = d[(d.group == group) & (d.arm == arm)].sort_values("block")
-            ax.plot(z.block, z.value, lw=2, ms=5, **STYLE[arm])
-        ax.set_title(group, fontweight="bold")
-        ax.set_xlabel("DINOv2 block")
-        ax.set_xticks(BLOCKS)
-        ax.grid(alpha=.22)
-    axes[0].set_ylabel(ylabel)
-    axes[0].legend(frameon=False)
-    fig.suptitle(f"{title} — median across 3 seeds", y=1.02, fontweight="bold")
-    fig.tight_layout()
-    path = OUT / filename
-    fig.savefig(path, dpi=240, bbox_inches="tight")
-    plt.close(fig)
-    print(path)
-
-
 def plot_combined(d, title, ylabel, filename):
     """Put Full/G0/G1 and both SAE arms into one six-line axis."""
-    fig, ax = plt.subplots(figsize=(7.3, 4.8))
+    fig, ax = plt.subplots(figsize=(7.6, 5.1))
     for group in GROUPS:
         for arm in ("Spatial", "Baseline"):
             z = d[(d.group == group) & (d.arm == arm)].sort_values("block")
@@ -60,18 +36,22 @@ def plot_combined(d, title, ylabel, filename):
     ax.set_ylabel(ylabel)
     ax.set_xticks(BLOCKS)
     ax.grid(alpha=.22)
-    ax.set_title(f"{title}\nmedian across 3 seeds", fontweight="bold")
+    ax.set_title(f"{title}\nmedian across 3 seeds", fontweight="bold", pad=72)
 
     group_handles = [Line2D([0], [0], color=GROUP_COLORS[g], lw=2.5, label=g)
                      for g in GROUPS]
     arm_handles = [Line2D([0], [0], color="#555555", lw=2,
                           label=f"{a} SAE", **ARM_LINES[a])
                    for a in ("Spatial", "Baseline")]
-    first = ax.legend(handles=group_handles, title="Code group",
-                      loc="upper left", frameon=False)
+    first = ax.legend(handles=group_handles, title="Code group", ncol=3,
+                      loc="lower left", bbox_to_anchor=(0.0, 1.015),
+                      frameon=False, fontsize=9, title_fontsize=9,
+                      handlelength=3.2, columnspacing=1.3)
     ax.add_artist(first)
-    ax.legend(handles=arm_handles, title="Model",
-              loc="upper right", frameon=False)
+    ax.legend(handles=arm_handles, title="Model", ncol=2,
+              loc="lower right", bbox_to_anchor=(1.0, 1.015),
+              frameon=False, fontsize=9, title_fontsize=9,
+              handlelength=3.2, columnspacing=1.3)
     fig.tight_layout()
     path = OUT / filename
     fig.savefig(path, dpi=240, bbox_inches="tight")
@@ -90,8 +70,7 @@ def segmentation():
     ]:
         z = (d.groupby(["block", "arm", "group"], as_index=False)[metric]
                .median().rename(columns={metric: "value"}))
-        plot_panels(z, title, ylabel, filename)
-        plot_combined(z, title, ylabel, filename.replace(".png", "_combined.png"))
+        plot_combined(z, title, ylabel, filename)
 
 
 def transformation_paths(block, seed, arm):
@@ -124,11 +103,8 @@ def transformation():
         ("scale_0.5", "Zoom-out invariance (scale 0.5)", "zoom_out_absolute_levels_median.png"),
         ("scale_2.0", "Zoom-in invariance (scale 2.0)", "zoom_in_absolute_levels_median.png"),
     ]:
-        plot_panels(d[d["transform"] == transform], title,
-                    "Corresponding-patch cosine", filename)
         plot_combined(d[d["transform"] == transform], title,
-                      "Corresponding-patch cosine",
-                      filename.replace(".png", "_combined.png"))
+                      "Corresponding-patch cosine", filename)
 
 
 if __name__ == "__main__":

@@ -88,12 +88,14 @@ At block 0, G0 improves:
 The effect is again strongest in early layers and G0. It does not generalize to
 rotation or horizontal flipping, for which the Spatial SAE is equal or worse.
 
-Final figures:
+Final figures (absolute Spatial and Baseline levels; median across three seeds):
 
-| Task | Absolute Spatial − Baseline | Relative improvement |
-|---|---|---|
-| Segmentation | [`segmentation_absolute.png`](figures/downstream_3seed/segmentation_absolute.png) | [`segmentation_relative_percent.png`](figures/downstream_3seed/segmentation_relative_percent.png) |
-| Zoom invariance | [`transformation_absolute.png`](figures/downstream_3seed/transformation_absolute.png) | [`transformation_relative_percent.png`](figures/downstream_3seed/transformation_relative_percent.png) |
+| Task | Figure |
+|---|---|
+| Segmentation alignment | [`segmentation_alignment_absolute_levels_median.png`](figures/downstream_3seed/final/segmentation_alignment_absolute_levels_median.png) |
+| Same-object precision@5 | [`precision_at_5_absolute_levels_median.png`](figures/downstream_3seed/final/precision_at_5_absolute_levels_median.png) |
+| Zoom-in invariance | [`zoom_in_absolute_levels_median.png`](figures/downstream_3seed/final/zoom_in_absolute_levels_median.png) |
+| Zoom-out invariance | [`zoom_out_absolute_levels_median.png`](figures/downstream_3seed/final/zoom_out_absolute_levels_median.png) |
 
 The exact paired-seed values and p-values are committed under `results/`.
 Relative percentages are calculated as `(Spatial − Baseline) / |Baseline|`.
@@ -140,9 +142,9 @@ routing analyses, plus energy/low-rank shortcut interventions.
 
 ### `figures/` and `results/`
 
-- `figures/downstream_3seed/`: final absolute and relative downstream figures.
-- `figures/plot_groupwise_downstream_3seed.py`: regenerates all four figures
-  directly from the committed summaries.
+- `figures/downstream_3seed/final/`: the four final six-line downstream figures.
+- `figures/plot_downstream_absolute_levels_median.py`: regenerates the final
+  figures from the three checkpoint-level seed scores.
 - `results/`: three-seed summaries used by the plotting script.
 - Other figure folders contain still-relevant smoothness and direct-objective
   controls; obsolete groupwise plotting code and the historical archive zip
